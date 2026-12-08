@@ -1,0 +1,1556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BistroFlow AI — Customer Smart Dining Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            slatewarm: {
+              50: '#FAFAF9',
+              100: '#F5F5F4',
+              200: '#E7E5E4',
+              800: '#292524',
+              900: '#1C1917',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar hiding for clean mobile app appearance */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(14px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.04); opacity: 0.85; }
+    }
+    .animate-pulse-soft {
+      animation: pulseRing 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-stone-900 text-stone-800 font-sans antialiased min-h-screen flex flex-col items-center justify-start py-4 px-3 sm:py-6">
+
+  <!-- TOP DEMO MODE PRESENTER CONTROL BAR (Outside Mobile Frame) -->
+  <div class="w-full max-w-[440px] mb-3 bg-stone-800/95 border border-stone-700/80 rounded-2xl p-3 shadow-xl text-stone-100">
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-stone-300">Presenter Demo Controls</span>
+      </div>
+      <button
+        id="btn-reset-demo"
+        type="button"
+        class="text-xs font-medium px-2.5 py-1 rounded-lg bg-stone-700 hover:bg-stone-600 text-stone-200 transition active:scale-95"
+      >
+        Reset Flow
+      </button>
+    </div>
+
+    <div class="grid grid-cols-2 gap-2">
+      <button
+        id="mode-walkin"
+        type="button"
+        class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3h6v6H3V3zm12 0h6v6h-6V3zM3 15h6v6H3v-6zm13 0h2v2h-2v-2zm3 3h2v3h-2v-3zm-3 3h2v-2h-2v2zm3-6h2v2h-2v-2z" />
+        </svg>
+        <span>Walk-In (On-Site QR)</span>
+      </button>
+
+      <button
+        id="mode-remote"
+        type="button"
+        class="flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border"
+      >
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>
+        <span>Remote (Booking)</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MOBILE APP VIEWPORT FRAME (Max-Width 440px) -->
+  <div class="w-full max-w-[440px] bg-stone-50 rounded-[2.25rem] shadow-2xl border-[6px] border-stone-800 overflow-hidden flex flex-col min-h-[760px] max-h-[840px] relative">
+
+    <!-- Simulated Mobile Status Bar -->
+    <div class="bg-stone-900 text-white px-6 pt-2.5 pb-2 flex items-center justify-between text-[11px] font-semibold select-none shrink-0">
+      <span>12:00 PM</span>
+      <div class="w-20 h-4 bg-black rounded-full"></div>
+      <div class="flex items-center gap-1.5">
+        <span>5G</span>
+        <div class="w-4 h-2.5 border border-white/80 rounded-sm p-[1px]">
+          <div class="w-full h-full bg-emerald-400 rounded-[1px]"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- In-App Toast / SMS Notification Banner -->
+    <div id="toast-banner" class="hidden absolute top-11 left-3 right-3 z-50 animate-slide-up">
+      <div id="toast-content" class="bg-stone-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-stone-700 flex items-start gap-3">
+        <div id="toast-icon" class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <p id="toast-title" class="text-xs font-bold text-white"></p>
+          <p id="toast-message" class="text-[11px] text-stone-300 mt-0.5 leading-snug"></p>
+        </div>
+        <button id="toast-close" type="button" class="text-stone-400 hover:text-white p-1">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: ENTRY & SMS OTP LOGIN SCREEN                                -->
+    <!-- ===================================================================== -->
+    <main id="screen-login" class="flex-1 overflow-y-auto no-scrollbar flex flex-col justify-between p-5 bg-gradient-to-b from-stone-900 via-stone-900 to-stone-100">
+      <div>
+        <!-- Brand Header -->
+        <div class="pt-2 pb-5 text-white">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-500 flex items-center justify-center shadow-lg shadow-emerald-500/30">
+                <svg class="w-5 h-5 text-stone-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+                </svg>
+              </div>
+              <div>
+                <h1 class="text-lg font-extrabold tracking-tight leading-none">BistroFlow AI</h1>
+                <p class="text-[11px] text-emerald-400 font-medium mt-0.5">Smart Dining Automation</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-white/10 text-stone-200 border border-white/10">
+              Verified Access
+            </span>
+          </div>
+
+          <!-- Dynamic Entry Badge -->
+          <div id="entry-badge" class="rounded-2xl p-3 bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-3">
+            <div class="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+            </div>
+            <div>
+              <p id="entry-badge-title" class="text-xs font-bold text-emerald-300">Walk-In Table QR Scanned: Table 4</p>
+              <p id="entry-badge-sub" class="text-[11px] text-stone-300">Verify SMS OTP to open digital menu directly</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Login & OTP Card -->
+        <div class="bg-white rounded-3xl p-5 shadow-xl border border-stone-200/80">
+          <div id="step-credentials">
+            <h2 class="text-base font-bold text-stone-900">Guest Sign-In</h2>
+            <p class="text-xs text-stone-500 mt-0.5 mb-4">Quick SMS verification unlocks your dining dashboard.</p>
+
+            <div class="space-y-3.5">
+              <div>
+                <label for="input-name" class="block text-xs font-semibold text-stone-700 mb-1">Full Name <span class="text-rose-500">*</span></label>
+                <input
+                  id="input-name"
+                  type="text"
+                  value="Aarav Sharma"
+                  placeholder="Enter your full name"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                />
+              </div>
+
+              <div>
+                <label for="input-phone" class="block text-xs font-semibold text-stone-700 mb-1">Phone Number (SMS OTP) <span class="text-rose-500">*</span></label>
+                <div class="flex gap-2">
+                  <span class="px-3 py-2.5 rounded-xl bg-stone-100 border border-stone-200 text-sm font-semibold text-stone-600 select-none">+91</span>
+                  <input
+                    id="input-phone"
+                    type="tel"
+                    value="98765 43210"
+                    placeholder="98765 43210"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <label for="input-dob" class="text-xs font-semibold text-stone-700">Date of Birth</label>
+                  <span class="text-[10px] font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">Optional • Birthday Perks</span>
+                </div>
+                <input
+                  id="input-dob"
+                  type="date"
+                  value="1996-08-15"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm font-medium text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition"
+                />
+              </div>
+
+              <p id="login-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+              <button
+                id="btn-send-otp"
+                type="button"
+                class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98] flex items-center justify-center gap-2 mt-1"
+              >
+                <span>Send SMS OTP</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- OTP Verification Step -->
+          <div id="step-otp" class="hidden animate-slide-up">
+            <div class="flex items-center justify-between mb-2">
+              <button id="btn-back-login" type="button" class="text-xs font-semibold text-stone-500 hover:text-stone-800 flex items-center gap-1">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+                </svg>
+                Edit Details
+              </button>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">SMS Sent</span>
+            </div>
+
+            <h2 class="text-base font-bold text-stone-900">Verify 6-Digit OTP</h2>
+            <p class="text-xs text-stone-500 mt-0.5 mb-3">
+              Enter the code sent to <span id="display-phone" class="font-semibold text-stone-800">+91 98765 43210</span>
+            </p>
+
+            <!-- Demo Helper Pill -->
+            <div class="mb-4 p-2.5 rounded-xl bg-amber-50 border border-amber-200/90 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span class="text-xs font-semibold text-amber-900">Demo OTP: <code class="font-mono font-bold bg-white px-1.5 py-0.5 rounded border border-amber-200">482910</code></span>
+              </div>
+              <button
+                id="btn-autofill-otp"
+                type="button"
+                class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-600 text-white shadow-sm transition active:scale-95"
+              >
+                Tap to Autofill
+              </button>
+            </div>
+
+            <!-- 6 OTP Input Boxes -->
+            <div class="grid grid-cols-6 gap-2 mb-3" id="otp-inputs-container">
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+              <input type="text" inputmode="numeric" maxlength="1" class="otp-box w-full h-12 text-center text-lg font-extrabold rounded-xl bg-stone-50 border border-stone-300 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/30 focus:bg-white outline-none transition" />
+            </div>
+
+            <p id="otp-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 mb-3"></p>
+
+            <button
+              id="btn-verify-otp"
+              type="button"
+              class="w-full py-3.5 px-4 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-sm shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2"
+            >
+              <span>Verify & Unlock Dashboard</span>
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Security Footer -->
+      <div class="pt-4 pb-1 text-center">
+        <p class="text-[11px] text-stone-500 font-medium">
+          Powered by <span class="text-stone-700 font-semibold">BistroFlow Vision & Table Engine</span>
+        </p>
+      </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: SMART ADVANCE TABLE BOOKING SCREEN (Remote Mode)            -->
+    <!-- ===================================================================== -->
+    <section id="screen-booking" class="hidden flex-1 overflow-y-auto no-scrollbar flex flex-col bg-stone-50">
+      <!-- Top Header -->
+      <header class="bg-stone-900 text-white px-5 pt-4 pb-5 rounded-b-3xl shadow-md shrink-0">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Advance Table Booking</span>
+            <h2 class="text-lg font-extrabold tracking-tight mt-0.5">Reserve Your Table</h2>
+          </div>
+          <div class="text-right">
+            <span id="booking-user-badge" class="inline-flex items-center gap-1.5 text-xs font-semibold bg-white/10 px-3 py-1.5 rounded-full border border-white/10">
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="booking-user-name">Aarav</span>
+            </span>
+          </div>
+        </div>
+        <p class="text-xs text-stone-300 mt-2">
+          Live floor capacity: <span class="text-white font-semibold">4× 2-Seaters</span> • <span class="text-white font-semibold">6× 4-Seaters</span> • <span class="text-white font-semibold">3× 6-Seaters</span>
+        </p>
+      </header>
+
+      <!-- Booking Form View -->
+      <div id="booking-form-container" class="p-4 space-y-4 pb-8">
+
+        <!-- 1. Party Size Selector & Live Auto-Merge Engine -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">1. Number of Guests</h3>
+              <p class="text-[11px] text-stone-500">Auto-pairs side-by-side tables for groups &gt; 6</p>
+            </div>
+            <div class="flex items-center gap-2 bg-stone-100 p-1 rounded-xl border border-stone-200">
+              <button id="btn-guests-minus" type="button" class="w-8 h-8 rounded-lg bg-white shadow-sm font-bold text-stone-700 hover:bg-stone-50 active:scale-95 transition">−</button>
+              <span id="party-size-display" class="w-7 text-center text-sm font-extrabold text-stone-900">4</span>
+              <button id="btn-guests-plus" type="button" class="w-8 h-8 rounded-lg bg-white shadow-sm font-bold text-stone-700 hover:bg-stone-50 active:scale-95 transition">+</button>
+            </div>
+          </div>
+
+          <!-- Quick-Select Pills -->
+          <div class="grid grid-cols-4 gap-2 mb-3.5">
+            <button type="button" data-guests="2" class="guest-pill py-2 rounded-xl text-xs font-bold border transition">2 Guests</button>
+            <button type="button" data-guests="4" class="guest-pill py-2 rounded-xl text-xs font-bold border transition">4 Guests</button>
+            <button type="button" data-guests="6" class="guest-pill py-2 rounded-xl text-xs font-bold border transition">6 Guests</button>
+            <button type="button" data-guests="12" class="guest-pill py-2 rounded-xl text-xs font-bold border transition">12 Guests</button>
+          </div>
+
+          <!-- Live Table Allocation Preview Box -->
+          <div id="allocation-box" class="rounded-2xl p-3.5 bg-emerald-50/90 border border-emerald-200 transition-all">
+            <div class="flex items-start gap-2.5">
+              <div id="allocation-icon" class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <span id="allocation-badge" class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Single Table Match</span>
+                  <span id="allocation-capacity-tag" class="text-[10px] font-bold bg-white text-stone-700 px-2 py-0.5 rounded-full border border-emerald-200">4-Seater</span>
+                </div>
+                <p id="allocation-title" class="text-xs font-bold text-stone-900 mt-1">Assigned: Table 6 (4-Seater)</p>
+                <p id="allocation-desc" class="text-[11px] text-stone-600 mt-0.5 leading-snug">Optimal single table match from 6 available 4-seater tables.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Date & Time Slot Picker (2-Hour Advance Rule) -->
+        <div class="bg-white rounded-3xl p-4 shadow-sm border border-stone-200/80">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">2. Select Date &amp; Time</h3>
+              <p class="text-[11px] text-stone-500">Current Time: <strong class="text-stone-800">12:00 PM</strong> • Min. 2 hrs ahead</p>
+            </div>
+            <span class="text-[11px] font-bold text-stone-700 bg-stone-100 px-2.5 py-1 rounded-xl border border-stone-200">Today</span>
+          </div>
+
+          <!-- Time Slots Grid -->
+          <div class="grid grid-cols-3 gap-2 mt-3" id="time-slots-grid">
+            <button type="button" data-slot="1:00 PM" data-valid="false" class="slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+              <span>1:00 PM</span>
+              <span class="text-[9px] font-semibold text-rose-500 mt-0.5">&lt; 2 Hrs</span>
+            </button>
+            <button type="button" data-slot="2:00 PM" data-valid="true" class="slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+              <span>2:00 PM</span>
+              <span class="text-[9px] font-semibold text-emerald-600 mt-0.5">Available</span>
+            </button>
+            <button type="button" data-slot="3:00 PM" data-valid="true" class="slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+              <span>3:00 PM</span>
+              <span class="text-[9px] font-semibold text-emerald-600 mt-0.5">Available</span>
+            </button>
+            <button type="button" data-slot="7:30 PM" data-valid="true" class="slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+              <span>7:30 PM</span>
+              <span class="text-[9px] font-semibold text-emerald-600 mt-0.5">Peak Slot</span>
+            </button>
+            <button type="button" data-slot="8:30 PM" data-valid="true" class="slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center">
+              <span>8:30 PM</span>
+              <span class="text-[9px] font-semibold text-emerald-600 mt-0.5">Available</span>
+            </button>
+          </div>
+
+          <!-- 2-Hour Rule Validation Error Banner -->
+          <div id="slot-error-banner" class="hidden mt-3 p-3 rounded-2xl bg-rose-50 border border-rose-200 flex items-start gap-2.5 animate-slide-up">
+            <svg class="w-4 h-4 text-rose-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <p class="text-xs font-semibold text-rose-800 leading-snug">
+              Advance bookings require at least 2 hours notice (earliest available: <span class="underline">2:00 PM</span>).
+            </p>
+          </div>
+
+          <!-- Peak Full Slot Queue Demo Toggle -->
+          <div class="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-stone-800">Simulate Peak Full Slot (Queue Demo)</p>
+              <p class="text-[10px] text-stone-500">Test algorithm branch when selected slot is full</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="toggle-queue-sim" class="sr-only peer" />
+              <div class="w-10 h-5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+            </label>
+          </div>
+
+          <!-- Queue Availability Branch Panel -->
+          <div id="queue-branch-panel" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 space-y-2.5 animate-slide-up">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-full">Slot Full • Queue Active</span>
+              <span class="text-[11px] font-semibold text-stone-600">Desired: <strong id="queue-desired-time">3:00 PM</strong></span>
+            </div>
+            <p class="text-xs text-stone-800 font-medium leading-snug">
+              All matching tables are occupied at <span id="queue-desired-inline" class="font-bold">3:00 PM</span>. Next Time of Availability: <strong class="text-emerald-700">8:30 PM</strong>.
+            </p>
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="btn-accept-next-slot" type="button" class="py-2 px-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition active:scale-95">
+                Book 8:30 PM Slot
+              </button>
+              <button id="btn-join-waitlist" type="button" class="py-2 px-2.5 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold transition active:scale-95">
+                Join Priority Queue
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Confirm Booking Button -->
+        <button
+          id="btn-confirm-booking"
+          type="button"
+          class="w-full py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-xl shadow-emerald-600/25 transition active:scale-[0.98] flex items-center justify-center gap-2"
+        >
+          <span>Confirm Booking &amp; Generate QR</span>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- ACTIVE BOOKING PASS & 10-MIN GRACE PERIOD VIEW                      -->
+      <!-- =================================================================== -->
+      <div id="booking-pass-container" class="hidden p-4 space-y-4 pb-8 animate-slide-up">
+        <div class="bg-white rounded-3xl p-5 shadow-lg border border-stone-200 relative overflow-hidden">
+          <!-- Top Confirmed Ribbon -->
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-dashed border-stone-200">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-200">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+                Booking Confirmed
+              </span>
+              <p class="text-[11px] text-stone-400 font-mono mt-1" id="pass-booking-id">ID: #BF-8492</p>
+            </div>
+            <div class="text-right">
+              <p class="text-xs font-bold text-stone-900" id="pass-date-time">Today • 3:00 PM</p>
+              <p class="text-[11px] text-stone-500" id="pass-guests">4 Guests</p>
+            </div>
+          </div>
+
+          <!-- Customer & Assigned Table Details -->
+          <div class="grid grid-cols-2 gap-3 mb-4">
+            <div class="bg-stone-50 p-3 rounded-2xl border border-stone-100">
+              <p class="text-[10px] font-semibold uppercase text-stone-400">Guest Name</p>
+              <p class="text-xs font-bold text-stone-900 mt-0.5 truncate" id="pass-guest-name">Aarav Sharma</p>
+            </div>
+            <div class="bg-emerald-50/70 p-3 rounded-2xl border border-emerald-200/80">
+              <p class="text-[10px] font-semibold uppercase text-emerald-700">Assigned Table(s)</p>
+              <p class="text-xs font-extrabold text-emerald-950 mt-0.5" id="pass-table-label">Table 6 (4-Seater)</p>
+            </div>
+          </div>
+
+          <!-- Crisp Generated SVG QR Code -->
+          <div class="flex flex-col items-center justify-center py-3 px-4 bg-stone-50 rounded-2xl border border-stone-200/80">
+            <div class="p-3 bg-white rounded-2xl shadow-sm border border-stone-200">
+              <svg class="w-36 h-36 text-stone-900" viewBox="0 0 120 120" fill="currentColor" aria-label="Booking Check-in QR Code">
+                <!-- Top-left finder -->
+                <path d="M10 10h30v30H10V10zm6 6v18h18V16H16zm6 6h6v6h-6v-6z" />
+                <!-- Top-right finder -->
+                <path d="M80 10h30v30H80V10zm6 6v18h18V16H86zm6 6h6v6h-6v-6z" />
+                <!-- Bottom-left finder -->
+                <path d="M10 80h30v30H10V80zm6 6v18h18V86H16zm6 6h6v6h-6v-6z" />
+                <!-- Data modules -->
+                <rect x="48" y="12" width="6" height="6" />
+                <rect x="60" y="12" width="12" height="6" />
+                <rect x="48" y="24" width="12" height="6" />
+                <rect x="66" y="30" width="6" height="12" />
+                <rect x="12" y="48" width="12" height="6" />
+                <rect x="30" y="48" width="6" height="12" />
+                <rect x="48" y="48" width="12" height="12" />
+                <rect x="66" y="54" width="18" height="6" />
+                <rect x="90" y="48" width="6" height="12" />
+                <rect x="102" y="54" width="8" height="6" />
+                <rect x="12" y="66" width="6" height="6" />
+                <rect x="24" y="66" width="18" height="6" />
+                <rect x="48" y="72" width="6" height="12" />
+                <rect x="60" y="66" width="12" height="6" />
+                <rect x="78" y="72" width="12" height="12" />
+                <rect x="96" y="66" width="14" height="6" />
+                <rect x="48" y="90" width="18" height="6" />
+                <rect x="72" y="90" width="6" height="18" />
+                <rect x="84" y="96" width="12" height="6" />
+                <rect x="102" y="84" width="8" height="14" />
+                <rect x="54" y="102" width="12" height="8" />
+                <rect x="90" y="106" width="20" height="4" />
+              </svg>
+            </div>
+            <p class="text-[11px] font-semibold text-stone-600 mt-2.5 text-center">
+              Scan this QR at restaurant entrance to unlock your table &amp; menu link
+            </p>
+          </div>
+
+          <!-- 10-Minute Check-In Grace Period Rule Banner -->
+          <div id="grace-period-box" class="mt-4 p-3.5 rounded-2xl bg-amber-50 border border-amber-200">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800 flex items-center gap-1.5">
+                <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                10-Minute Check-In Grace Period
+              </span>
+              <span class="text-[11px] font-mono font-bold text-amber-900 bg-white px-2 py-0.5 rounded-md border border-amber-200">10:00</span>
+            </div>
+            <p class="text-[11px] text-amber-900/90 leading-snug">
+              Please scan your QR within 10 mins of your slot. Late arrivals auto-release the table to waiting walk-in or queued guests.
+            </p>
+          </div>
+
+          <!-- Expired Alert Box (Hidden until simulated) -->
+          <div id="expired-grace-box" class="hidden mt-4 p-3.5 rounded-2xl bg-rose-50 border border-rose-200 animate-slide-up">
+            <p class="text-xs font-extrabold text-rose-800">Reservation Expired (&gt;10 Mins Late)</p>
+            <p class="text-[11px] text-rose-700 mt-1 leading-snug">
+              Grace period exceeded. <strong id="expired-table-name">Table 6</strong> has been automatically unlocked and reassigned to the next waiting customer.
+            </p>
+            <button id="btn-rebook-after-expire" type="button" class="mt-2.5 w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              Make a New Booking
+            </button>
+          </div>
+
+          <!-- Interactive Demo Check-In Triggers -->
+          <div id="grace-demo-actions" class="mt-4 space-y-2 pt-3 border-t border-stone-100">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-stone-400 text-center">Simulate Arrival at Restaurant</p>
+            <button
+              id="btn-checkin-ontime"
+              type="button"
+              class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/20 transition active:scale-[0.98] flex items-center justify-center gap-2"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+              <span>Arrive &amp; Scan QR at Restaurant (On Time)</span>
+            </button>
+
+            <button
+              id="btn-checkin-late"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-2xl bg-stone-100 hover:bg-rose-50 text-stone-700 hover:text-rose-700 border border-stone-200 hover:border-rose-200 font-semibold text-xs transition active:scale-[0.98]"
+            >
+              Simulate &gt;10 Mins Late (Auto-Release Table)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: DIGITAL MENU, ORDERING & RECEIPT DASHBOARD                  -->
+    <!-- ===================================================================== -->
+    <section id="screen-menu" class="hidden flex-1 flex flex-col bg-stone-50 overflow-hidden relative">
+
+      <!-- Sticky Top Customer & Table Header -->
+      <header class="bg-stone-900 text-white px-4 pt-3.5 pb-3.5 shrink-0 shadow-md z-20">
+        <div class="flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="menu-customer-name" class="text-sm font-extrabold truncate">Aarav Sharma</h2>
+              <span class="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-400 bg-emerald-500/15 px-2 py-0.5 rounded-full border border-emerald-400/30 shrink-0">
+                <svg class="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                OTP Verified
+              </span>
+            </div>
+            <p id="menu-customer-phone" class="text-[11px] text-stone-400 mt-0.5">+91 98765 43210</p>
+          </div>
+
+          <div class="text-right shrink-0">
+            <span id="menu-table-badge" class="inline-block text-xs font-extrabold px-3 py-1.5 rounded-xl bg-amber-500 text-stone-950 shadow-sm">
+              Table 4
+            </span>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="flex items-center gap-1.5 mt-3 overflow-x-auto no-scrollbar" id="category-tabs">
+          <button type="button" data-cat="Starters" class="cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0">Starters</button>
+          <button type="button" data-cat="Mains" class="cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0">Mains</button>
+          <button type="button" data-cat="Beverages" class="cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0">Beverages</button>
+          <button type="button" data-cat="Desserts" class="cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0">Desserts</button>
+        </div>
+      </header>
+
+      <!-- Receipt Requested Live Banner (Appears when customer taps Request Receipt) -->
+      <div id="receipt-requested-banner" class="hidden mx-3 mt-3 p-3.5 rounded-2xl bg-amber-500 text-stone-950 shadow-lg border border-amber-400 animate-slide-up shrink-0">
+        <div class="flex items-start gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-stone-950/15 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4 text-stone-950" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+          </div>
+          <div class="flex-1">
+            <p class="text-xs font-extrabold">Receipt Requested — Waiter Notified!</p>
+            <p id="receipt-alert-text" class="text-[11px] font-medium text-stone-900 mt-0.5 leading-snug">
+              Resto Staff Dashboard alerted: "Table 4 has requested a receipt". Your waiter is bringing the bill!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrollable Menu Items List -->
+      <div id="menu-items-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3 pb-56">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- FLOATING BOTTOM CART & ACTIVE ORDER / RECEIPT PANEL                 -->
+      <!-- =================================================================== -->
+      <div class="absolute bottom-0 left-0 right-0 bg-white border-t border-stone-200 rounded-t-3xl shadow-[0_-10px_30px_rgba(0,0,0,0.08)] p-4 z-30 space-y-3">
+
+        <!-- Pending Cart Bar (Shown when user has items ready to order) -->
+        <div id="pending-cart-bar" class="hidden animate-slide-up">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700" id="cart-round-label">New Order Selection</span>
+              <p class="text-xs font-extrabold text-stone-900">
+                <span id="cart-item-count">0</span> items • <span id="cart-subtotal">₹0</span>
+              </p>
+            </div>
+            <button id="btn-clear-cart" type="button" class="text-[11px] font-semibold text-stone-400 hover:text-rose-600">Clear</button>
+          </div>
+          <button
+            id="btn-place-order"
+            type="button"
+            class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98] flex items-center justify-between"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+              <span>Place Order (Send to Waiter)</span>
+            </span>
+            <span id="btn-place-order-total" class="bg-emerald-800/60 px-2.5 py-0.5 rounded-lg text-xs">₹0</span>
+          </button>
+        </div>
+
+        <!-- Active Order Summary & Post-Order Action Buttons (Matches Algorithm) -->
+        <div id="active-order-panel" class="hidden space-y-2.5 animate-slide-up">
+          <div class="flex items-center justify-between bg-stone-50 px-3.5 py-2.5 rounded-2xl border border-stone-200/80">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+              <div>
+                <p class="text-xs font-bold text-stone-900">
+                  Order Sent to Waiter <span id="order-rounds-badge" class="text-[10px] font-semibold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded ml-1">Round 1</span>
+                </p>
+                <p class="text-[11px] text-stone-500" id="active-order-summary-text">2 items ordered • Total ₹640</p>
+              </div>
+            </div>
+            <span id="payment-status-pill" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+              Unpaid
+            </span>
+          </div>
+
+          <!-- Three Required Post-Order Action Buttons -->
+          <div class="grid grid-cols-3 gap-2">
+            <!-- 1. Reorder / Add More Items -->
+            <button
+              id="btn-reorder-focus"
+              type="button"
+              class="py-2.5 px-2 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-900 font-bold text-[11px] border border-stone-200 transition active:scale-95 flex flex-col items-center justify-center gap-1 text-center"
+            >
+              <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+              </svg>
+              <span>Reorder / Add Items</span>
+            </button>
+
+            <!-- 2. Payment Scanner -->
+            <button
+              id="btn-open-payment"
+              type="button"
+              class="py-2.5 px-2 rounded-2xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-[11px] shadow-sm transition active:scale-95 flex flex-col items-center justify-center gap-1 text-center"
+            >
+              <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm12 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z" />
+              </svg>
+              <span>Payment Scanner</span>
+            </button>
+
+            <!-- 3. Request Receipt -->
+            <button
+              id="btn-request-receipt"
+              type="button"
+              class="py-2.5 px-2 rounded-2xl bg-amber-500 hover:bg-amber-600 text-stone-950 font-extrabold text-[11px] shadow-sm transition active:scale-95 flex flex-col items-center justify-center gap-1 text-center"
+            >
+              <svg class="w-4 h-4 text-stone-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Request Receipt</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Empty State Prompt if neither cart nor order is active -->
+        <div id="empty-cart-hint" class="text-center py-1">
+          <p class="text-xs font-medium text-stone-500">Tap <strong class="text-stone-800">+ Add</strong> on any dish above to place your order directly with your waiter.</p>
+        </div>
+      </div>
+
+      <!-- =================================================================== -->
+      <!-- UPI / QR PAYMENT SCANNER MODAL (Inside Mobile Viewport)             -->
+      <!-- =================================================================== -->
+      <div id="payment-modal" class="hidden absolute inset-0 bg-stone-950/75 backdrop-blur-xs z-50 flex items-end justify-center p-3">
+        <div class="w-full bg-white rounded-3xl p-5 shadow-2xl border border-stone-200 animate-slide-up">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full">Instant UPI / QR Pay</span>
+              <h3 class="text-base font-extrabold text-stone-900 mt-1">Payment Scanner</h3>
+            </div>
+            <button id="btn-close-payment" type="button" class="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="bg-stone-50 rounded-2xl p-4 border border-stone-200 flex flex-col items-center text-center">
+            <p class="text-xs text-stone-500">Total Payable Amount (<span id="pay-modal-table" class="font-bold text-stone-800">Table 4</span>)</p>
+            <p id="pay-modal-amount" class="text-2xl font-extrabold text-stone-900 mt-0.5 mb-3">₹0</p>
+
+            <!-- Scan Frame -->
+            <div class="relative p-3 bg-white rounded-2xl border-2 border-emerald-500 shadow-sm">
+              <svg class="w-32 h-32 text-stone-900" viewBox="0 0 120 120" fill="currentColor">
+                <path d="M10 10h30v30H10V10zm6 6v18h18V16H16zm6 6h6v6h-6v-6z" />
+                <path d="M80 10h30v30H80V10zm6 6v18h18V16H86zm6 6h6v6h-6v-6z" />
+                <path d="M10 80h30v30H10V80zm6 6v18h18V86H16zm6 6h6v6h-6v-6z" />
+                <rect x="48" y="14" width="10" height="10" />
+                <rect x="64" y="20" width="8" height="14" />
+                <rect x="14" y="50" width="16" height="8" />
+                <rect x="46" y="46" width="28" height="28" rx="4" fill="#059669" />
+                <text x="60" y="64" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold" font-family="sans-serif">UPI</text>
+                <rect x="82" y="52" width="24" height="8" />
+                <rect x="48" y="84" width="14" height="10" />
+                <rect x="70" y="80" width="12" height="26" />
+                <rect x="90" y="90" width="18" height="16" />
+              </svg>
+            </div>
+            <p class="text-[11px] text-stone-500 mt-2.5">Scan with GPay, PhonePe, Paytm or tap below to simulate payment</p>
+          </div>
+
+          <button
+            id="btn-confirm-payment"
+            type="button"
+            class="mt-4 w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.98]"
+          >
+            Complete Payment Now
+          </button>
+        </div>
+      </div>
+
+    </section>
+
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // 1. APPLICATION STATE & MOCK DATA
+      // =========================================================================
+      const DEMO_OTP = '482910';
+
+      const MENU_DATA = [
+        // Starters
+        { id: 'st1', category: 'Starters', name: 'Truffle Mushroom Arancini', desc: 'Crispy risotto spheres, wild mushrooms, aged parmesan & garlic aioli.', price: 320, veg: true },
+        { id: 'st2', category: 'Starters', name: 'Smoked Peri-Peri Chicken Skewers', desc: 'Chargrilled tender chicken skewers served with minted yogurt dip.', price: 380, veg: false },
+        { id: 'st3', category: 'Starters', name: 'Crispy Lotus Stem Honey Chilli', desc: 'Wok-tossed lotus root crisps, toasted sesame, spring scallions.', price: 290, veg: true },
+        // Mains
+        { id: 'mn1', category: 'Mains', name: 'Wood-Fired Margherita Burrata', desc: 'San Marzano tomato sauce, fresh basil, creamy burrata, EVOO.', price: 540, veg: true },
+        { id: 'mn2', category: 'Mains', name: 'Herb-Crusted Grilled Salmon', desc: 'Pan-seared Atlantic salmon, lemon butter caper sauce & charred asparagus.', price: 760, veg: false },
+        { id: 'mn3', category: 'Mains', name: 'Paneer Tikka Masala & Garlic Naan', desc: 'Charred cottage cheese in velvety tomato gravy with butter garlic naan.', price: 460, veg: true },
+        // Beverages
+        { id: 'bv1', category: 'Beverages', name: 'Yuzu & Mint Sparkler', desc: 'Refreshing Japanese citrus tonic with crushed garden mint & lime.', price: 190, veg: true },
+        { id: 'bv2', category: 'Beverages', name: 'Artisanal Cold Brew Tonic', desc: '18-hour single-origin cold brew layered over botanical tonic water.', price: 220, veg: true },
+        // Desserts
+        { id: 'ds1', category: 'Desserts', name: 'Warm Belgian Dark Chocolate Fondant', desc: 'Molten 70% dark chocolate center with Madagascar vanilla bean gelato.', price: 310, veg: true },
+        { id: 'ds2', category: 'Desserts', name: 'Classic Tiramisu Jar', desc: 'Espresso-soaked savoiardi biscuits layered with mascarpone cream.', price: 280, veg: true }
+      ];
+
+      const state = {
+        entryMode: 'WALK_IN', // 'WALK_IN' | 'REMOTE'
+        customerName: 'Aarav Sharma',
+        customerPhone: '98765 43210',
+        customerDob: '1996-08-15',
+        partySize: 4,
+        selectedSlot: '3:00 PM',
+        queueSimActive: false,
+        assignedTableLabel: 'Table 4',
+        bookingId: 'BF-8492',
+        activeCategory: 'Starters',
+        cart: {}, // { itemId: qty }
+        placedOrders: [], // array of { items: [{id, name, price, qty}], total }
+        isPaid: false,
+        receiptRequested: false,
+        toastTimer: null
+      };
+
+      // =========================================================================
+      // 2. DOM ELEMENT REFERENCES
+      // =========================================================================
+      const el = {
+        modeWalkin: document.getElementById('mode-walkin'),
+        modeRemote: document.getElementById('mode-remote'),
+        btnResetDemo: document.getElementById('btn-reset-demo'),
+
+        // Toast
+        toastBanner: document.getElementById('toast-banner'),
+        toastTitle: document.getElementById('toast-title'),
+        toastMessage: document.getElementById('toast-message'),
+        toastClose: document.getElementById('toast-close'),
+
+        // Screens
+        screenLogin: document.getElementById('screen-login'),
+        screenBooking: document.getElementById('screen-booking'),
+        screenMenu: document.getElementById('screen-menu'),
+
+        // Login Screen
+        entryBadge: document.getElementById('entry-badge'),
+        entryBadgeTitle: document.getElementById('entry-badge-title'),
+        entryBadgeSub: document.getElementById('entry-badge-sub'),
+        stepCredentials: document.getElementById('step-credentials'),
+        stepOtp: document.getElementById('step-otp'),
+        inputName: document.getElementById('input-name'),
+        inputPhone: document.getElementById('input-phone'),
+        inputDob: document.getElementById('input-dob'),
+        loginError: document.getElementById('login-error'),
+        btnSendOtp: document.getElementById('btn-send-otp'),
+        btnBackLogin: document.getElementById('btn-back-login'),
+        displayPhone: document.getElementById('display-phone'),
+        btnAutofillOtp: document.getElementById('btn-autofill-otp'),
+        otpBoxes: Array.from(document.querySelectorAll('.otp-box')),
+        otpError: document.getElementById('otp-error'),
+        btnVerifyOtp: document.getElementById('btn-verify-otp'),
+
+        // Booking Screen
+        bookingUserName: document.getElementById('booking-user-name'),
+        bookingFormContainer: document.getElementById('booking-form-container'),
+        bookingPassContainer: document.getElementById('booking-pass-container'),
+        btnGuestsMinus: document.getElementById('btn-guests-minus'),
+        btnGuestsPlus: document.getElementById('btn-guests-plus'),
+        partySizeDisplay: document.getElementById('party-size-display'),
+        guestPills: Array.from(document.querySelectorAll('.guest-pill')),
+        allocationBox: document.getElementById('allocation-box'),
+        allocationIcon: document.getElementById('allocation-icon'),
+        allocationBadge: document.getElementById('allocation-badge'),
+        allocationCapacityTag: document.getElementById('allocation-capacity-tag'),
+        allocationTitle: document.getElementById('allocation-title'),
+        allocationDesc: document.getElementById('allocation-desc'),
+        slotBtns: Array.from(document.querySelectorAll('.slot-btn')),
+        slotErrorBanner: document.getElementById('slot-error-banner'),
+        toggleQueueSim: document.getElementById('toggle-queue-sim'),
+        queueBranchPanel: document.getElementById('queue-branch-panel'),
+        queueDesiredTime: document.getElementById('queue-desired-time'),
+        queueDesiredInline: document.getElementById('queue-desired-inline'),
+        btnAcceptNextSlot: document.getElementById('btn-accept-next-slot'),
+        btnJoinWaitlist: document.getElementById('btn-join-waitlist'),
+        btnConfirmBooking: document.getElementById('btn-confirm-booking'),
+
+        // Booking Pass
+        passBookingId: document.getElementById('pass-booking-id'),
+        passDateTime: document.getElementById('pass-date-time'),
+        passGuests: document.getElementById('pass-guests'),
+        passGuestName: document.getElementById('pass-guest-name'),
+        passTableLabel: document.getElementById('pass-table-label'),
+        gracePeriodBox: document.getElementById('grace-period-box'),
+        expiredGraceBox: document.getElementById('expired-grace-box'),
+        expiredTableName: document.getElementById('expired-table-name'),
+        btnRebookAfterExpire: document.getElementById('btn-rebook-after-expire'),
+        graceDemoActions: document.getElementById('grace-demo-actions'),
+        btnCheckinOntime: document.getElementById('btn-checkin-ontime'),
+        btnCheckinLate: document.getElementById('btn-checkin-late'),
+
+        // Menu Screen
+        menuCustomerName: document.getElementById('menu-customer-name'),
+        menuCustomerPhone: document.getElementById('menu-customer-phone'),
+        menuTableBadge: document.getElementById('menu-table-badge'),
+        catTabs: Array.from(document.querySelectorAll('.cat-tab')),
+        receiptRequestedBanner: document.getElementById('receipt-requested-banner'),
+        receiptAlertText: document.getElementById('receipt-alert-text'),
+        menuItemsList: document.getElementById('menu-items-list'),
+        pendingCartBar: document.getElementById('pending-cart-bar'),
+        cartRoundLabel: document.getElementById('cart-round-label'),
+        cartItemCount: document.getElementById('cart-item-count'),
+        cartSubtotal: document.getElementById('cart-subtotal'),
+        btnClearCart: document.getElementById('btn-clear-cart'),
+        btnPlaceOrder: document.getElementById('btn-place-order'),
+        btnPlaceOrderTotal: document.getElementById('btn-place-order-total'),
+        activeOrderPanel: document.getElementById('active-order-panel'),
+        orderRoundsBadge: document.getElementById('order-rounds-badge'),
+        activeOrderSummaryText: document.getElementById('active-order-summary-text'),
+        paymentStatusPill: document.getElementById('payment-status-pill'),
+        btnReorderFocus: document.getElementById('btn-reorder-focus'),
+        btnOpenPayment: document.getElementById('btn-open-payment'),
+        btnRequestReceipt: document.getElementById('btn-request-receipt'),
+        emptyCartHint: document.getElementById('empty-cart-hint'),
+
+        // Payment Modal
+        paymentModal: document.getElementById('payment-modal'),
+        btnClosePayment: document.getElementById('btn-close-payment'),
+        payModalTable: document.getElementById('pay-modal-table'),
+        payModalAmount: document.getElementById('pay-modal-amount'),
+        btnConfirmPayment: document.getElementById('btn-confirm-payment')
+      };
+
+      // =========================================================================
+      // 3. HELPER FUNCTIONS (TOASTS, NAVIGATION, ALLOCATION ENGINE)
+      // =========================================================================
+      function showToast(title, message) {
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        el.toastTitle.textContent = title;
+        el.toastMessage.textContent = message;
+        el.toastBanner.classList.remove('hidden');
+        state.toastTimer = setTimeout(() => {
+          el.toastBanner.classList.add('hidden');
+        }, 4200);
+      }
+
+      el.toastClose.addEventListener('click', () => {
+        el.toastBanner.classList.add('hidden');
+      });
+
+      function showScreen(screenName) {
+        el.screenLogin.classList.add('hidden');
+        el.screenBooking.classList.add('hidden');
+        el.screenMenu.classList.add('hidden');
+
+        if (screenName === 'LOGIN') el.screenLogin.classList.remove('hidden');
+        if (screenName === 'BOOKING') el.screenBooking.classList.remove('hidden');
+        if (screenName === 'MENU') el.screenMenu.classList.remove('hidden');
+      }
+
+      function computeTableAllocation(guests) {
+        // Floor setup: 4x 2-seaters (T1-T4), 6x 4-seaters (T5-T10), 3x 6-seaters (T11-T13)
+        if (guests <= 2) {
+          return {
+            merged: false,
+            badge: 'Single Table Match',
+            capTag: '2-Seater',
+            shortLabel: 'Table 2 (2-Seater)',
+            title: 'Assigned: Table 2 (2-Seater)',
+            desc: 'Matched to an available 2-seater from 4 tables on the floor.'
+          };
+        } else if (guests <= 4) {
+          return {
+            merged: false,
+            badge: 'Single Table Match',
+            capTag: '4-Seater',
+            shortLabel: 'Table 6 (4-Seater)',
+            title: 'Assigned: Table 6 (4-Seater)',
+            desc: 'Optimal single table match from 6 available 4-seater tables.'
+          };
+        } else if (guests <= 6) {
+          return {
+            merged: false,
+            badge: 'Single Table Match',
+            capTag: '6-Seater',
+            shortLabel: 'Table 11 (6-Seater)',
+            title: 'Assigned: Table 11 (6-Seater)',
+            desc: 'Assigned to a spacious 6-seater table (3 available on floor).'
+          };
+        } else {
+          return {
+            merged: true,
+            badge: 'Auto-Merge Active',
+            capTag: '12 Seats Combined',
+            shortLabel: 'Tables 11 & 12 Merged',
+            title: 'Auto-Merge Active: Table 11 + Table 12 (Two Side-by-Side 6-Seaters Merged Together)',
+            desc: `Party of ${guests} exceeds single table max (6). Engine automatically locks two adjacent 6-seaters together.`
+          };
+        }
+      }
+
+      // =========================================================================
+      // 4. DEMO MODE SWITCHER & RESET LOGIC
+      // =========================================================================
+      function updateEntryModeUI() {
+        if (state.entryMode === 'WALK_IN') {
+          el.modeWalkin.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border bg-emerald-600 border-emerald-500 text-white shadow-sm';
+          el.modeRemote.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border bg-stone-900 border-stone-700 text-stone-400 hover:text-stone-200';
+
+          el.entryBadge.className = 'rounded-2xl p-3 bg-emerald-500/15 border border-emerald-400/30 flex items-center gap-3';
+          el.entryBadgeTitle.className = 'text-xs font-bold text-emerald-300';
+          el.entryBadgeTitle.textContent = 'Walk-In Table QR Scanned: Table 4';
+          el.entryBadgeSub.textContent = 'Verify SMS OTP to go directly to digital menu';
+        } else {
+          el.modeRemote.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border bg-amber-500 border-amber-400 text-stone-950 shadow-sm';
+          el.modeWalkin.className = 'flex items-center justify-center gap-1.5 py-2 px-2.5 rounded-xl text-xs font-semibold transition border bg-stone-900 border-stone-700 text-stone-400 hover:text-stone-200';
+
+          el.entryBadge.className = 'rounded-2xl p-3 bg-amber-500/15 border border-amber-400/30 flex items-center gap-3';
+          el.entryBadgeTitle.className = 'text-xs font-bold text-amber-300';
+          el.entryBadgeTitle.textContent = 'Advance Table Reservation';
+          el.entryBadgeSub.textContent = 'Verify SMS OTP to select guests & reserve table';
+        }
+      }
+
+      function resetEntireDemo() {
+        state.partySize = 4;
+        state.selectedSlot = '3:00 PM';
+        state.queueSimActive = false;
+        state.cart = {};
+        state.placedOrders = [];
+        state.isPaid = false;
+        state.receiptRequested = false;
+        state.activeCategory = 'Starters';
+
+        // Reset Login Step
+        el.stepOtp.classList.add('hidden');
+        el.stepCredentials.classList.remove('hidden');
+        el.loginError.classList.add('hidden');
+        el.otpError.classList.add('hidden');
+        el.otpBoxes.forEach((b) => { b.value = ''; });
+
+        // Reset Booking Sub-views
+        el.bookingPassContainer.classList.add('hidden');
+        el.bookingFormContainer.classList.remove('hidden');
+        el.toggleQueueSim.checked = false;
+        el.queueBranchPanel.classList.add('hidden');
+        el.slotErrorBanner.classList.add('hidden');
+        el.expiredGraceBox.classList.add('hidden');
+        el.gracePeriodBox.classList.remove('hidden');
+        el.graceDemoActions.classList.remove('hidden');
+
+        // Reset Menu & Receipt banners
+        el.receiptRequestedBanner.classList.add('hidden');
+        el.paymentModal.classList.add('hidden');
+
+        updateEntryModeUI();
+        renderBookingControls();
+        renderMenu();
+        updateCartAndOrderUI();
+        showScreen('LOGIN');
+      }
+
+      el.modeWalkin.addEventListener('click', () => {
+        state.entryMode = 'WALK_IN';
+        resetEntireDemo();
+        showToast('Walk-In QR Mode Active', 'Customer scanned Table 4 QR. Complete OTP to jump straight to Menu.');
+      });
+
+      el.modeRemote.addEventListener('click', () => {
+        state.entryMode = 'REMOTE';
+        resetEntireDemo();
+        showToast('Remote Booking Mode Active', 'Customer opened reservation portal. Complete OTP to book a table.');
+      });
+
+      el.btnResetDemo.addEventListener('click', () => {
+        resetEntireDemo();
+        showToast('Demo Reset', 'Returned to initial Entry & SMS OTP verification screen.');
+      });
+
+      // =========================================================================
+      // 5. SCREEN 1: ENTRY & SMS OTP VERIFICATION LOGIC
+      // =========================================================================
+      el.btnSendOtp.addEventListener('click', () => {
+        const nameVal = el.inputName.value.trim();
+        const phoneVal = el.inputPhone.value.trim();
+
+        if (!nameVal || phoneVal.length < 7) {
+          el.loginError.textContent = 'Please enter your Full Name and a valid Phone Number to receive the SMS OTP.';
+          el.loginError.classList.remove('hidden');
+          return;
+        }
+
+        el.loginError.classList.add('hidden');
+        state.customerName = nameVal;
+        state.customerPhone = phoneVal;
+        state.customerDob = el.inputDob.value;
+
+        el.displayPhone.textContent = `+91 ${phoneVal}`;
+        el.stepCredentials.classList.add('hidden');
+        el.stepOtp.classList.remove('hidden');
+        el.otpBoxes[0].focus();
+
+        showToast('SMS OTP Sent', `6-digit verification code sent to +91 ${phoneVal} (Demo: ${DEMO_OTP})`);
+      });
+
+      el.btnBackLogin.addEventListener('click', () => {
+        el.stepOtp.classList.add('hidden');
+        el.stepCredentials.classList.remove('hidden');
+        el.otpError.classList.add('hidden');
+      });
+
+      // OTP Box Input Handling
+      el.otpBoxes.forEach((box, idx) => {
+        box.addEventListener('input', (e) => {
+          const val = e.target.value.replace(/\D/g, '');
+          e.target.value = val ? val[0] : '';
+          if (val && idx < el.otpBoxes.length - 1) {
+            el.otpBoxes[idx + 1].focus();
+          }
+        });
+
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            el.otpBoxes[idx - 1].focus();
+          }
+        });
+      });
+
+      el.btnAutofillOtp.addEventListener('click', () => {
+        DEMO_OTP.split('').forEach((digit, idx) => {
+          if (el.otpBoxes[idx]) el.otpBoxes[idx].value = digit;
+        });
+        el.otpError.classList.add('hidden');
+      });
+
+      el.btnVerifyOtp.addEventListener('click', () => {
+        const entered = el.otpBoxes.map((b) => b.value).join('');
+        if (entered.length < 6) {
+          el.otpError.textContent = 'Please enter all 6 digits of the SMS OTP (or tap Autofill).';
+          el.otpError.classList.remove('hidden');
+          return;
+        }
+        if (entered !== DEMO_OTP) {
+          el.otpError.textContent = `Invalid OTP. Use demo code ${DEMO_OTP} to proceed.`;
+          el.otpError.classList.remove('hidden');
+          return;
+        }
+
+        el.otpError.classList.add('hidden');
+
+        // Route based on Entry Mode
+        if (state.entryMode === 'WALK_IN') {
+          state.assignedTableLabel = 'Table 4';
+          enterDigitalMenu('OTP Verified! Directing Walk-In guest straight to Digital Menu.');
+        } else {
+          el.bookingUserName.textContent = state.customerName.split(' ')[0];
+          renderBookingControls();
+          showScreen('BOOKING');
+          showToast('OTP Verified', 'Select party size & time slot (min. 2 hours ahead).');
+        }
+      });
+
+      // =========================================================================
+      // 6. SCREEN 2: SMART ADVANCE TABLE BOOKING LOGIC
+      // =========================================================================
+      function renderBookingControls() {
+        el.partySizeDisplay.textContent = state.partySize;
+
+        // Update Guest Pills
+        el.guestPills.forEach((pill) => {
+          const g = parseInt(pill.getAttribute('data-guests'), 10);
+          if (g === state.partySize) {
+            pill.className = 'guest-pill py-2 rounded-xl text-xs font-bold border transition bg-stone-900 text-white border-stone-900 shadow-sm';
+          } else {
+            pill.className = 'guest-pill py-2 rounded-xl text-xs font-bold border transition bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100';
+          }
+        });
+
+        // Update Live Allocation Box
+        const alloc = computeTableAllocation(state.partySize);
+        if (alloc.merged) {
+          el.allocationBox.className = 'rounded-2xl p-3.5 bg-amber-50 border-2 border-amber-400 transition-all';
+          el.allocationIcon.className = 'w-8 h-8 rounded-xl bg-amber-500 text-stone-950 flex items-center justify-center shrink-0 mt-0.5';
+          el.allocationBadge.className = 'text-[10px] font-extrabold uppercase tracking-wider text-amber-800';
+          el.allocationCapacityTag.className = 'text-[10px] font-bold bg-amber-200/80 text-amber-950 px-2 py-0.5 rounded-full';
+        } else {
+          el.allocationBox.className = 'rounded-2xl p-3.5 bg-emerald-50/90 border border-emerald-200 transition-all';
+          el.allocationIcon.className = 'w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 mt-0.5';
+          el.allocationBadge.className = 'text-[10px] font-extrabold uppercase tracking-wider text-emerald-700';
+          el.allocationCapacityTag.className = 'text-[10px] font-bold bg-white text-stone-700 px-2 py-0.5 rounded-full border border-emerald-200';
+        }
+        el.allocationBadge.textContent = alloc.badge;
+        el.allocationCapacityTag.textContent = alloc.capTag;
+        el.allocationTitle.textContent = alloc.title;
+        el.allocationDesc.textContent = alloc.desc;
+
+        // Update Time Slots
+        el.slotBtns.forEach((btn) => {
+          const slot = btn.getAttribute('data-slot');
+          const isValid = btn.getAttribute('data-valid') === 'true';
+          if (!isValid) {
+            btn.className = 'slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center bg-rose-50/60 border-rose-200 text-stone-500 hover:bg-rose-50';
+          } else if (slot === state.selectedSlot) {
+            btn.className = 'slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border-2 transition flex flex-col items-center bg-emerald-50 border-emerald-600 text-emerald-950 shadow-xs';
+          } else {
+            btn.className = 'slot-btn py-2.5 px-2 rounded-xl text-xs font-bold border transition flex flex-col items-center bg-stone-50 border-stone-200 text-stone-800 hover:bg-stone-100';
+          }
+        });
+
+        // Update Queue Branch Info
+        el.queueDesiredTime.textContent = state.selectedSlot;
+        el.queueDesiredInline.textContent = state.selectedSlot;
+      }
+
+      el.btnGuestsMinus.addEventListener('click', () => {
+        if (state.partySize > 1) {
+          state.partySize -= 1;
+          renderBookingControls();
+        }
+      });
+
+      el.btnGuestsPlus.addEventListener('click', () => {
+        if (state.partySize < 12) {
+          state.partySize += 1;
+          renderBookingControls();
+        }
+      });
+
+      el.guestPills.forEach((pill) => {
+        pill.addEventListener('click', () => {
+          state.partySize = parseInt(pill.getAttribute('data-guests'), 10);
+          renderBookingControls();
+        });
+      });
+
+      el.slotBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const slot = btn.getAttribute('data-slot');
+          const isValid = btn.getAttribute('data-valid') === 'true';
+
+          if (!isValid) {
+            el.slotErrorBanner.classList.remove('hidden');
+            showToast('2-Hour Rule Enforced', '1:00 PM is under 2 hours from 12:00 PM. Earliest slot is 2:00 PM.');
+            return;
+          }
+
+          el.slotErrorBanner.classList.add('hidden');
+          state.selectedSlot = slot;
+          renderBookingControls();
+        });
+      });
+
+      el.toggleQueueSim.addEventListener('change', (e) => {
+        state.queueSimActive = e.target.checked;
+        if (state.queueSimActive) {
+          el.queueBranchPanel.classList.remove('hidden');
+          el.btnConfirmBooking.classList.add('opacity-50', 'pointer-events-none');
+        } else {
+          el.queueBranchPanel.classList.add('hidden');
+          el.btnConfirmBooking.classList.remove('opacity-50', 'pointer-events-none');
+        }
+      });
+
+      el.btnAcceptNextSlot.addEventListener('click', () => {
+        state.selectedSlot = '8:30 PM';
+        state.queueSimActive = false;
+        el.toggleQueueSim.checked = false;
+        el.queueBranchPanel.classList.add('hidden');
+        el.btnConfirmBooking.classList.remove('opacity-50', 'pointer-events-none');
+        renderBookingControls();
+        confirmAndGenerateBookingQR();
+      });
+
+      el.btnJoinWaitlist.addEventListener('click', () => {
+        showToast('Added to Priority Queue', `You are #1 in queue for ${state.selectedSlot}. We will alert +91 ${state.customerPhone} if a table opens.`);
+      });
+
+      function confirmAndGenerateBookingQR() {
+        const alloc = computeTableAllocation(state.partySize);
+        state.assignedTableLabel = alloc.shortLabel;
+        state.bookingId = 'BF-' + Math.floor(1000 + Math.random() * 9000);
+
+        el.passBookingId.textContent = `ID: #${state.bookingId}`;
+        el.passDateTime.textContent = `Today • ${state.selectedSlot}`;
+        el.passGuests.textContent = `${state.partySize} ${state.partySize === 1 ? 'Guest' : 'Guests'}`;
+        el.passGuestName.textContent = state.customerName;
+        el.passTableLabel.textContent = alloc.shortLabel;
+        el.expiredTableName.textContent = alloc.shortLabel;
+
+        el.expiredGraceBox.classList.add('hidden');
+        el.gracePeriodBox.classList.remove('hidden');
+        el.graceDemoActions.classList.remove('hidden');
+
+        el.bookingFormContainer.classList.add('hidden');
+        el.bookingPassContainer.classList.remove('hidden');
+
+        showToast('Booking Confirmed & QR Ready', `${alloc.shortLabel} locked for ${state.selectedSlot}.`);
+      }
+
+      el.btnConfirmBooking.addEventListener('click', confirmAndGenerateBookingQR);
+
+      // Grace Period Actions
+      el.btnCheckinOntime.addEventListener('click', () => {
+        enterDigitalMenu(`SMS Sent to +91 ${state.customerPhone}: "Checked in! Menu link sent to your phone."`);
+      });
+
+      el.btnCheckinLate.addEventListener('click', () => {
+        el.gracePeriodBox.classList.add('hidden');
+        el.graceDemoActions.classList.add('hidden');
+        el.expiredGraceBox.classList.remove('hidden');
+        showToast('10-Min Grace Period Exceeded', `${state.assignedTableLabel} released to walk-in/queued guests.`);
+      });
+
+      el.btnRebookAfterExpire.addEventListener('click', () => {
+        el.bookingPassContainer.classList.add('hidden');
+        el.bookingFormContainer.classList.remove('hidden');
+      });
+
+      // =========================================================================
+      // 7. SCREEN 3: DIGITAL MENU, ORDERING, REORDER, PAYMENT & RECEIPT
+      // =========================================================================
+      function enterDigitalMenu(welcomeToastMsg) {
+        el.menuCustomerName.textContent = state.customerName;
+        el.menuCustomerPhone.textContent = `+91 ${state.customerPhone}`;
+        el.menuTableBadge.textContent = state.assignedTableLabel;
+
+        renderMenu();
+        updateCartAndOrderUI();
+        showScreen('MENU');
+        if (welcomeToastMsg) {
+          showToast('Checked In • Menu Unlocked', welcomeToastMsg);
+        }
+      }
+
+      function renderMenu() {
+        // Update Category Tabs
+        el.catTabs.forEach((tab) => {
+          const cat = tab.getAttribute('data-cat');
+          if (cat === state.activeCategory) {
+            tab.className = 'cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0 bg-emerald-500 text-stone-950 shadow-xs';
+          } else {
+            tab.className = 'cat-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition shrink-0 bg-stone-800 text-stone-300 hover:text-white';
+          }
+        });
+
+        // Filter and Render Menu Items
+        const items = MENU_DATA.filter((item) => item.category === state.activeCategory);
+        el.menuItemsList.innerHTML = items.map((item) => {
+          const qty = state.cart[item.id] || 0;
+          const dietBadge = item.veg
+            ? `<span class="w-3.5 h-3.5 rounded-xs border border-emerald-600 flex items-center justify-center shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span></span>`
+            : `<span class="w-3.5 h-3.5 rounded-xs border border-rose-600 flex items-center justify-center shrink-0"><span class="w-1.5 h-1.5 rounded-full bg-rose-600"></span></span>`;
+
+          const actionControl = qty === 0
+            ? `<button type="button" data-action="add" data-id="${item.id}" class="px-3.5 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-600 text-emerald-700 hover:text-white border border-emerald-200 hover:border-emerald-600 text-xs font-extrabold transition active:scale-95">+ Add</button>`
+            : `<div class="flex items-center gap-2 bg-emerald-600 text-white px-2 py-1 rounded-xl shadow-xs">
+                 <button type="button" data-action="dec" data-id="${item.id}" class="w-5 h-5 rounded-lg bg-emerald-700 hover:bg-emerald-800 font-bold text-xs flex items-center justify-center active:scale-90">−</button>
+                 <span class="text-xs font-extrabold min-w-[14px] text-center">${qty}</span>
+                 <button type="button" data-action="inc" data-id="${item.id}" class="w-5 h-5 rounded-lg bg-emerald-700 hover:bg-emerald-800 font-bold text-xs flex items-center justify-center active:scale-90">+</button>
+               </div>`;
+
+          return `
+            <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-stone-200/80 flex items-start justify-between gap-3">
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5">
+                  ${dietBadge}
+                  <h4 class="text-xs font-bold text-stone-900 truncate">${item.name}</h4>
+                </div>
+                <p class="text-[11px] text-stone-500 mt-1 leading-snug line-clamp-2">${item.desc}</p>
+                <p class="text-xs font-extrabold text-stone-900 mt-2">₹${item.price}</p>
+              </div>
+              <div class="shrink-0 self-end">
+                ${actionControl}
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      el.catTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          state.activeCategory = tab.getAttribute('data-cat');
+          renderMenu();
+        });
+      });
+
+      // Delegate + Add / Increment / Decrement clicks on menu items
+      el.menuItemsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        const action = btn.getAttribute('data-action');
+
+        if (action === 'add' || action === 'inc') {
+          state.cart[id] = (state.cart[id] || 0) + 1;
+        } else if (action === 'dec') {
+          if (state.cart[id] > 1) {
+            state.cart[id] -= 1;
+          } else {
+            delete state.cart[id];
+          }
+        }
+        renderMenu();
+        updateCartAndOrderUI();
+      });
+
+      function getCartMetrics() {
+        let count = 0;
+        let subtotal = 0;
+        const itemsList = [];
+        Object.keys(state.cart).forEach((id) => {
+          const item = MENU_DATA.find((m) => m.id === id);
+          if (item && state.cart[id] > 0) {
+            const qty = state.cart[id];
+            count += qty;
+            subtotal += item.price * qty;
+            itemsList.push({ id: item.id, name: item.name, price: item.price, qty });
+          }
+        });
+        return { count, subtotal, itemsList };
+      }
+
+      function getPlacedOrdersMetrics() {
+        let totalItems = 0;
+        let grandTotal = 0;
+        state.placedOrders.forEach((round) => {
+          round.items.forEach((it) => {
+            totalItems += it.qty;
+          });
+          grandTotal += round.total;
+        });
+        return { totalItems, grandTotal, rounds: state.placedOrders.length };
+      }
+
+      function updateCartAndOrderUI() {
+        const cartInfo = getCartMetrics();
+        const placedInfo = getPlacedOrdersMetrics();
+
+        // 1. Pending Cart Bar
+        if (cartInfo.count > 0) {
+          el.pendingCartBar.classList.remove('hidden');
+          el.cartRoundLabel.textContent = placedInfo.rounds > 0 ? `Reorder Selection (Round ${placedInfo.rounds + 1})` : 'New Order Selection';
+          el.cartItemCount.textContent = cartInfo.count;
+          el.cartSubtotal.textContent = `₹${cartInfo.subtotal}`;
+          el.btnPlaceOrderTotal.textContent = `₹${cartInfo.subtotal}`;
+        } else {
+          el.pendingCartBar.classList.add('hidden');
+        }
+
+        // 2. Active Placed Order Summary & 3 Algorithm Buttons
+        if (placedInfo.rounds > 0) {
+          el.activeOrderPanel.classList.remove('hidden');
+          el.orderRoundsBadge.textContent = placedInfo.rounds === 1 ? '1 Order Sent' : `${placedInfo.rounds} Rounds Sent`;
+          el.activeOrderSummaryText.textContent = `${placedInfo.totalItems} ${placedInfo.totalItems === 1 ? 'item' : 'items'} ordered • Total ₹${placedInfo.grandTotal}`;
+
+          if (state.isPaid) {
+            el.paymentStatusPill.textContent = 'Paid via QR';
+            el.paymentStatusPill.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200';
+          } else {
+            el.paymentStatusPill.textContent = 'Unpaid';
+            el.paymentStatusPill.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200';
+          }
+        } else {
+          el.activeOrderPanel.classList.add('hidden');
+        }
+
+        // 3. Empty Hint
+        if (cartInfo.count === 0 && placedInfo.rounds === 0) {
+          el.emptyCartHint.classList.remove('hidden');
+        } else {
+          el.emptyCartHint.classList.add('hidden');
+        }
+      }
+
+      el.btnClearCart.addEventListener('click', () => {
+        state.cart = {};
+        renderMenu();
+        updateCartAndOrderUI();
+      });
+
+      // Place Order -> Dispatches directly to Waiter (No kitchen progress tracker)
+      el.btnPlaceOrder.addEventListener('click', () => {
+        const cartInfo = getCartMetrics();
+        if (cartInfo.count === 0) return;
+
+        state.placedOrders.push({
+          items: cartInfo.itemsList,
+          total: cartInfo.subtotal
+        });
+        state.cart = {};
+        state.isPaid = false; // Reset paid status if new round added
+
+        renderMenu();
+        updateCartAndOrderUI();
+
+        showToast(
+          'Order Sent to Waiter!',
+          `${cartInfo.count} ${cartInfo.count === 1 ? 'item' : 'items'} (₹${cartInfo.subtotal}) dispatched to your waiter for ${state.assignedTableLabel}.`
+        );
+      });
+
+      // Action 1: Reorder / Add More Items
+      el.btnReorderFocus.addEventListener('click', () => {
+        el.menuItemsList.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Reorder Ready', 'Select any additional dishes or drinks and tap Place Order.');
+      });
+
+      // Action 2: Payment Scanner Modal
+      el.btnOpenPayment.addEventListener('click', () => {
+        const placedInfo = getPlacedOrdersMetrics();
+        const cartInfo = getCartMetrics();
+        const amountToPay = placedInfo.grandTotal + cartInfo.subtotal;
+
+        el.payModalTable.textContent = state.assignedTableLabel;
+        el.payModalAmount.textContent = `₹${amountToPay}`;
+        el.paymentModal.classList.remove('hidden');
+      });
+
+      el.btnClosePayment.addEventListener('click', () => {
+        el.paymentModal.classList.add('hidden');
+      });
+
+      el.btnConfirmPayment.addEventListener('click', () => {
+        state.isPaid = true;
+        el.paymentModal.classList.add('hidden');
+        updateCartAndOrderUI();
+        showToast('Payment Confirmed!', `Digital payment received for ${state.assignedTableLabel}. Thank you!`);
+      });
+
+      // Action 3: Request Receipt -> Alerts Resto Staff Dashboard
+      el.btnRequestReceipt.addEventListener('click', () => {
+        state.receiptRequested = true;
+        el.receiptAlertText.textContent = `Resto Staff Dashboard alerted: "${state.assignedTableLabel} has requested a receipt". Your waiter is bringing the bill!`;
+        el.receiptRequestedBanner.classList.remove('hidden');
+        el.btnRequestReceipt.classList.add('ring-2', 'ring-stone-900');
+
+        showToast(
+          'Receipt Requested!',
+          `Staff Dashboard Alert: "${state.assignedTableLabel} has requested a receipt".`
+        );
+      });
+
+      // =========================================================================
+      // 8. INITIALIZE ON LOAD
+      // =========================================================================
+      updateEntryModeUI();
+      renderBookingControls();
+      renderMenu();
+      updateCartAndOrderUI();
+    })();
+  </script>
+</body>
+</html>
